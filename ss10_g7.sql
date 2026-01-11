@@ -1,0 +1,44 @@
+--  1)Sử dụng lại database social_network_pro.
+-- 2) Tạo một view với tên view_user_activity_status hiển thị các cột:  user_id , username, gender, created_at, status. 
+-- Trong đó status được xác định như sau: 
+-- "Active" nếu người dùng có ít nhất 1 bài viết hoặc 1 bình luận.
+-- "Inactive" nếu người dùng không có bài viết và không có bình luận.
+
+create or replace view view_user_activity_status 
+as 
+select u.user_id, u.username, u.gender, u.created_at ,
+	case 
+        when exists (select 1 from posts p where p.user_id = u.user_id)
+          or exists (select 1 from comments c where c.user_id = u.user_id)
+        then 'Active'
+        else 'Inactive'
+    end as status
+from users u;
+
+select * from view_user_activity_status;
+
+create or replace view view_user_activity_status as
+select u.user_id, u.username, u.gender, u.created_at ,
+    count(distinct p.post_id) as total_posts,
+    count(distinct c.comment_id) as total_comments,
+    case 
+        when count(distinct p.post_id) + count(distinct c.comment_id) > 0
+        then 'Active'
+        else 'Inactive'
+    end as status
+from users u
+left join posts p on u.user_id = p.user_id
+left join comments c on u.user_id = c.user_id
+group by u.user_id, u.username, u.gender, u.created_at;
+
+-- 4)Truy vấn view view_user_activity_status để thống kê số lượng người dùng theo từng trạng thái (Active, Inactive). 
+-- Thông tin bao gồm: Tên trạng thái (status) và Số lượng người dùng (user_count), sắp xếp theo số lượng người dùng giảm dần.
+
+select status, count(user_id) as  user_count 
+from view_user_activity_status
+group by status
+order by user_count;
+
+
+
+
